@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import json
 import random
 import sys
 import urllib.request
@@ -19,6 +20,9 @@ ARCHIVO = "1Mv5Esq5gGuxRTayabRUb5NmHwEN3JdbD"      # "train set" en dataset/read
 ORIGEN = Path("snapugc_train")
 MUESTRA = Path("muestra")
 MAX_MB = 60
+# Copia no oficial de los videos en Hugging Face, con el mismo Id. Las métricas salen siempre del CSV oficial.
+COPIA = [f"tcm03/SnapUGC_{i}" for i in range(4)] + ["tcm03/SnapUGC"]
+HF = "https://huggingface.co"
 
 
 def filas_snapugc() -> list[dict[str, str]]:
@@ -66,6 +70,11 @@ def vivo(url: str) -> bool:
         return False
 
 
+def bajar_de(urls: list[str], destino: Path) -> int:
+    """Prueba cada dirección en orden. Devuelve el número de la que sirvió, o -1."""
+    return next((i for i, u in enumerate(urls) if u and bajar(u, destino)), -1)
+
+
 def bajar(url: str, destino: Path) -> bool:
     if destino.exists():
         return True
@@ -82,6 +91,23 @@ def bajar(url: str, destino: Path) -> bool:
         return False
 
 
+def indice_copia() -> dict[str, str]:
+    """Id del video -> dirección en la copia de Hugging Face."""
+    indice: dict[str, str] = {}
+    for repo in COPIA:
+        try:
+            with _pedir(f"{HF}/api/datasets/{repo}") as r:
+                archivos = json.load(r).get("siblings", [])
+        except Exception as e:
+            print(f"No pude leer la copia {repo}: {type(e).__name__}")
+            continue
+        for a in archivos:
+            nombre = a["rfilename"]
+            if nombre.endswith(".mp4"):
+                indice.setdefault(Path(nombre).stem, f"{HF}/datasets/{repo}/resolve/main/{nombre}")
+    return indice
+
+
 def comprobar(filas, enlace) -> None:
     print(f"{len(filas)} filas. Columnas: {list(filas[0])}")
     print("Primera fila:", {k: str(v)[:60] for k, v in filas[0].items()})
@@ -90,6 +116,9 @@ def comprobar(filas, enlace) -> None:
     with ThreadPoolExecutor(8) as h:
         ok = sum(h.map(lambda f: vivo(f[enlace]), prueba))
     print(f"ENLACES VIVOS: {ok} de {len(prueba)} ({100 * ok / len(prueba):.0f} %)")
+    copia, ident = indice_copia(), columna(filas, "id")
+    cubre = sum(Path(f[ident]).name in copia for f in filas) if ident else 0
+    print(f"EN LA COPIA: {cubre} de {len(filas)} ({100 * cubre / len(filas):.0f} %)")
 
 
 def bajar_muestra(filas, enlace, cantidad: int) -> None:
@@ -99,15 +128,18 @@ def bajar_muestra(filas, enlace, cantidad: int) -> None:
         sys.exit(f"No reconozco las columnas: {list(filas[0])}. Pégale esta línea a Claude.")
     MUESTRA.mkdir(exist_ok=True)
     orden = random.Random(0).sample(filas, len(filas))    # al azar, pero siempre el mismo orden
-    logrados, intentos = [], 0
+    copia = indice_copia()
+    logrados, intentos, de_copia = [], 0, 0
     with ThreadPoolExecutor(8) as h:
         while len(logrados) < cantidad and intentos < min(len(orden), cantidad * 10):
             tanda = orden[intentos:intentos + 16]
             intentos += len(tanda)
             rutas = [MUESTRA / f"{Path(f[ident]).name}.mp4" for f in tanda]
-            for f, r, ok in zip(tanda, rutas, h.map(lambda p: bajar(*p), [(f[enlace], r) for f, r in zip(tanda, rutas)])):
-                if ok:
+            urls = [[f[enlace], copia.get(r.stem, "")] for f, r in zip(tanda, rutas)]
+            for f, r, cual in zip(tanda, rutas, h.map(lambda p: bajar_de(*p), zip(urls, rutas))):
+                if cual >= 0:
                     logrados.append((r.name, f[ecr], f[nawp] if nawp else ""))
+                    de_copia += cual == 1
             print(f"\r{min(len(logrados), cantidad)} de {cantidad} videos ({intentos} intentos)", end="", flush=True)
             if intentos >= 160 and not logrados:
                 break
@@ -119,6 +151,9 @@ def bajar_muestra(filas, enlace, cantidad: int) -> None:
         w.writerow(["video", "ECR", "NAWP"])
         w.writerows(logrados[:cantidad])
     print(f"Listo: {MUESTRA / 'muestra.csv'} con {min(len(logrados), cantidad)} videos")
+    print(f"Conseguidos {len(logrados)} de {intentos} intentos; {de_copia} salieron de la copia.")
+    if len(logrados) < 0.8 * intentos:
+        print("OJO: faltan muchos videos. Los que siguen en línea pueden no representar al resto.")
 
 
 def main() -> None:
