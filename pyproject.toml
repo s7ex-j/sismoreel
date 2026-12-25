@@ -12,7 +12,7 @@ authors = [{ name = "s7ex-j" }]
 dependencies = ["numpy>=1.24", "opencv-python-headless>=4.8", "imageio-ffmpeg>=0.5"]
 
 [project.optional-dependencies]
-texto = ["rapidocr-onnxruntime>=1.3"]
+texto = ["rapidocr-onnxruntime>=1.2.3"]
 dev = ["pytest"]
 
 [project.scripts]

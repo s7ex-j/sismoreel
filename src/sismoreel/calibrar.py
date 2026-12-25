@@ -49,3 +49,31 @@ def comparar(filas: list[dict[str, float]], metrica: list[float], repeticiones: 
         lo, hi = np.nanpercentile(muestras, [2.5, 97.5]) if not np.all(np.isnan(muestras)) else (np.nan, np.nan)
         salida.append({"senal": k, "rho": spearman(x, y), "lo": float(lo), "hi": float(hi)})
     return sorted(salida, key=lambda f: -abs(np.nan_to_num(f["rho"])))
+
+
+def mitades(videos: list[str]) -> tuple[list[int], list[int]]:
+    """Parte los videos en dos grupos al azar, siempre igual para los mismos videos."""
+    orden = np.random.default_rng(0).permutation(np.argsort(videos))
+    return sorted(orden[::2].tolist()), sorted(orden[1::2].tolist())
+
+
+def se_repite(a: dict, b: dict) -> bool:
+    """La señal apunta al mismo lado en las dos mitades y ninguna incluye el cero."""
+    return (a["lo"] > 0 and b["lo"] > 0) or (a["hi"] < 0 and b["hi"] < 0)
+
+
+def cargar_medidas(ruta: Path | None) -> dict[str, dict[str, float]]:
+    if not ruta or not ruta.exists():
+        return {}
+    with open(ruta, encoding="utf-8", newline="") as f:
+        return {x.pop("video"): {k: float(v) for k, v in x.items()} for x in csv.DictReader(f)}
+
+
+def guardar_medidas(ruta: Path, medidas: dict[str, dict[str, float]]) -> None:
+    campos = ["video", *next(iter(medidas.values()))]
+    parcial = ruta.with_suffix(".parcial")
+    with open(parcial, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, campos)
+        w.writeheader()
+        w.writerows({"video": v, **m} for v, m in medidas.items())
+    parcial.replace(ruta)

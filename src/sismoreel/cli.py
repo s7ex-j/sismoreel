@@ -57,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     k = sub.add_parser("calibrar", parents=[comun], help="cruza las señales con una métrica real")
     k.add_argument("csv", type=Path, help="CSV con la columna 'video' y la métrica")
     k.add_argument("--metrica", required=True)
+    k.add_argument("--medidas", type=Path, help="CSV donde guardar lo medido, para retomar si se corta")
     args = p.parse_args(argv)
 
     try:
@@ -80,23 +81,43 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _calibrar(args) -> int:
-    filas, metrica = [], []
-    for video, valor in calibrar.leer(args.csv, args.metrica):
-        try:
-            filas.append(calibrar.resumen(_medir(video, args)))
-            metrica.append(valor)
-        except senales.ErrorVideo as e:
-            print(f"  omitido: {e}", file=sys.stderr)
-    if len(filas) < 5:
-        raise ValueError(f"Solo hay {len(filas)} videos medidos; hacen falta al menos 5.")
-    print(f"\n{len(filas)} videos, métrica '{args.metrica}'. Correlación de Spearman e intervalo del 95 %:")
+    medidas = calibrar.cargar_medidas(args.medidas)
+    nombres, filas, metrica = [], [], []
+    lista = calibrar.leer(args.csv, args.metrica)
+    for i, (video, valor) in enumerate(lista, 1):
+        if video.name not in medidas:
+            print(f"[{i}/{len(lista)}] ", end="", file=sys.stderr)
+            try:
+                medidas[video.name] = calibrar.resumen(_medir(video, args))
+            except senales.ErrorVideo as e:
+                print(f"  omitido: {e}", file=sys.stderr)
+                continue
+            if args.medidas:
+                calibrar.guardar_medidas(args.medidas, medidas)
+        nombres.append(video.name)
+        filas.append(medidas[video.name])
+        metrica.append(valor)
+    n = len(filas)
+    if n < 5:
+        raise ValueError(f"Solo hay {n} videos medidos; hacen falta al menos 5.")
     tabla = calibrar.comparar(filas, metrica)
+    print(f"\n{n} videos, métrica '{args.metrica}'. Correlación de Spearman e intervalo del 95 %:")
+    partir = n >= 2 * calibrar.MINIMO
+    if partir:
+        a, b = ({f["senal"]: f for f in calibrar.comparar([filas[i] for i in g], [metrica[i] for i in g])}
+                for g in calibrar.mitades(nombres))
+        print(f"  {'':<20} {'todos':<23} mitad A  mitad B")
     for f in tabla:
-        claro = "  <- distinta de cero" if f["lo"] > 0 or f["hi"] < 0 else ""
-        print(f"  {f['senal']:<20} {f['rho']:+.2f}  [{f['lo']:+.2f}, {f['hi']:+.2f}]{claro}")
-    print(f"\nSe revisaron {len(tabla)} señales: con tantas, alguna puede salir por azar. Confírmala con videos nuevos.")
-    if len(filas) < calibrar.MINIMO:
-        print(f"Con menos de {calibrar.MINIMO} videos esto es solo un indicio; no cambies los pesos todavía.")
+        linea = f"  {f['senal']:<20} {f['rho']:+.2f}  [{f['lo']:+.2f}, {f['hi']:+.2f}]"
+        if partir:
+            x, y = a[f["senal"]], b[f["senal"]]
+            linea += f"   {x['rho']:+.2f}    {y['rho']:+.2f}" + ("   SE REPITE" if calibrar.se_repite(x, y) else "")
+        print(linea)
+    if partir:
+        print("\nSE REPITE: apunta al mismo lado en las dos mitades por separado. Las demás pueden ser azar.")
+    else:
+        print(f"\nCon menos de {2 * calibrar.MINIMO} videos no se puede comprobar en dos mitades: "
+              "esto es solo un indicio, no cambies los pesos todavía.")
     return 0
 
 

@@ -16,9 +16,15 @@ Revisado el 25 de diciembre de 2026.
 
 ## Pasos
 
-1. Correr `herramientas/comprobar_snapugc.py` en Colab: dice qué columnas hay y cuántos enlaces siguen vivos.
-2. Si hay enlaces, bajar unos 500 videos al azar y armar un CSV con las columnas `video` y `ECR`.
-3. `sismo calibrar muestra.csv --metrica ECR`.
-4. Ajustar los pesos con una mitad y comprobarlos con la otra. Sin esa segunda mitad no se cambian.
+`python herramientas/armar_cuaderno.py` crea `sismoreel-colab.ipynb`, un cuaderno con el código dentro.
+Se sube a Colab y se corren sus celdas en orden:
+
+1. Instala sismoreel.
+2. Comprueba qué columnas trae SnapUGC y cuántos enlaces siguen vivos.
+3. Baja una muestra al azar (200 videos por defecto).
+4. Mide los videos y los cruza con el ECR. Si se corta, retoma donde quedó.
+5. Descarga los resultados.
+
+Una señal solo cuenta si se repite en las dos mitades de la muestra por separado. Con las que no, los pesos no se tocan.
 
 Lo que funcione en Snapchat es un punto de partida, no una prueba de que funcione en Instagram.

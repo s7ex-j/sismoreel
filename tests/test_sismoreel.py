@@ -98,3 +98,18 @@ def test_calibrar_distingue_senal_de_ruido():
     tabla = calibrar.comparar(filas, list(y), 500)
     assert tabla[0]["senal"] == "buena" and tabla[0]["lo"] > 0.7
     assert tabla[1]["lo"] < 0 < tabla[1]["hi"]
+
+
+def test_calibrar_retoma_y_confirma_en_dos_mitades(tmp_path, capsys):
+    """Con todo ya medido no abre los videos, y solo la señal real se repite."""
+    azar = np.random.default_rng(3)
+    y = azar.random(120)
+    medidas = {f"{i}.mp4": {"buena": float(v + azar.normal(0, 0.1)), "ruido": float(azar.random())}
+               for i, v in enumerate(y)}
+    calibrar.guardar_medidas(tmp_path / "m.csv", medidas)
+    (tmp_path / "d.csv").write_text("video,ECR\n" + "".join(f"{i}.mp4,{v}\n" for i, v in enumerate(y)))
+    assert cli.main(["calibrar", str(tmp_path / "d.csv"), "--metrica", "ECR",
+                     "--medidas", str(tmp_path / "m.csv")]) == 0
+    lineas = capsys.readouterr().out.splitlines()
+    assert "SE REPITE" in next(x for x in lineas if x.strip().startswith("buena"))
+    assert "SE REPITE" not in next(x for x in lineas if x.strip().startswith("ruido"))

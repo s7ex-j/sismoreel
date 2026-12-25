@@ -7,3 +7,5 @@ build/
 *.mov
 reportes/
 datos/
+sismoreel-colab.ipynb
+muestra/
