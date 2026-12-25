@@ -25,8 +25,16 @@ COPIA = [f"tcm03/SnapUGC_{i}" for i in range(4)] + ["tcm03/SnapUGC"]
 HF = "https://huggingface.co"
 
 
+def archivo_local() -> Path | None:
+    """El archivo ya bajado o subido a mano, con el nombre que le haya puesto el navegador."""
+    hallados = [p for p in Path(".").glob("*") if p.is_file()
+                and p.name.lower().startswith(("snapugc_train", "train_data", "train_set"))]
+    return max(hallados, key=lambda p: p.stat().st_size, default=None)
+
+
 def filas_snapugc() -> list[dict[str, str]]:
-    if not ORIGEN.exists():
+    origen = archivo_local()
+    if not origen:
         import gdown
         try:
             listo = gdown.download(id=ARCHIVO, output=str(ORIGEN))
@@ -36,15 +44,18 @@ def filas_snapugc() -> list[dict[str, str]]:
         if not listo:
             sys.exit("\nGoogle Drive no dejó bajar el archivo. Ábrelo a mano en\n"
                      f"https://drive.google.com/file/d/{ARCHIVO}/view\n"
-                     "descárgalo, súbelo a Colab con el nombre snapugc_train y repite esta celda.")
-    if zipfile.is_zipfile(ORIGEN):
-        with zipfile.ZipFile(ORIGEN) as z:
+                     "descárgalo, súbelo a Colab como snapugc_train.csv, espera a que termine de subir "
+                     "y repite esta celda.")
+        origen = ORIGEN
+    print(f"Usando {origen} ({origen.stat().st_size / 1024 ** 2:.1f} MB)")
+    if zipfile.is_zipfile(origen):
+        with zipfile.ZipFile(origen) as z:
             nombre = next((n for n in z.namelist() if n.lower().endswith(".csv")), None)
             if not nombre:
                 sys.exit(f"El ZIP no trae un CSV. Contiene: {z.namelist()[:10]}")
             texto = z.read(nombre).decode("utf-8-sig", "replace")
     else:
-        texto = ORIGEN.read_text(encoding="utf-8-sig", errors="replace")
+        texto = origen.read_text(encoding="utf-8-sig", errors="replace")
     filas = list(csv.DictReader(io.StringIO(texto, newline="")))
     if not filas:
         sys.exit("El archivo está vacío o no es un CSV.")
