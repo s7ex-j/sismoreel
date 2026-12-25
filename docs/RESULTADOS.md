@@ -30,11 +30,18 @@ más prudente, un modelo con seis señales ajustado y probado en videos distinto
 
 ## Ronda 2: prueba acordada antes de medir
 
-- **Videos:** 300 de SnapUGC que no estén en `herramientas/snapugc_usados.txt`.
-- **La fórmula 0.2 se confirma** si la correlación de su gancho con el ECR tiene un intervalo del 95 % por encima de cero
-  y supera a la de `gancho v0.1`.
-- **Se descarta** si el intervalo incluye el cero. En ese caso no se vuelven a mover los pesos con las mismas señales.
-- Si la relación real fuera 0.20, 300 videos la detectarían 94 de cada 100 veces.
+Escrita el 25 de diciembre de 2026, sin haber medido ninguno de estos videos. La hace `herramientas/ronda2.py`.
+
+- **Videos:** 1000 de SnapUGC, al azar, que no estén en `herramientas/snapugc_usados.txt`. Se miden los 5 primeros
+  segundos. 3 de cada 10, elegidos por su Id, quedan apartados como examen.
+- **Prueba 1, la fórmula 0.2, sin tocarla, en los 1000.** Se confirma si la correlación de su gancho con el ECR tiene un
+  intervalo del 95 % por encima de cero y supera a la de la fórmula 0.1. Si no, no se vuelven a mover los pesos con las
+  mismas señales.
+- **Prueba 2, CLIP.** Aprende con los videos no apartados y se examina una sola vez con los apartados. Se agrega a
+  sismoreel si su correlación y su ventaja sobre el gancho 0.2 tienen, las dos, un intervalo por encima de cero.
+- **Las señales se quedan en la predicción** junto a CLIP solo si la mejoran con un intervalo por encima de cero. Aunque no
+  la mejoren, siguen en el reporte: dicen qué pasa en cada segundo, y CLIP no.
+- No se miran resultados hasta terminar.
 
 Todo esto son asociaciones entre videos de Snapchat: fijar la cámara o agregar texto no garantiza más retención, y falta
 ver si vale en Instagram.

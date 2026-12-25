@@ -20,10 +20,8 @@ Revisado el 25 de diciembre de 2026.
 Se sube a Colab y se corren sus celdas en orden:
 
 1. Instala sismoreel.
-2. Comprueba qué columnas trae SnapUGC y cuántos enlaces siguen vivos.
-3. Baja una muestra al azar (300 videos por defecto, sin repetir los ya usados).
-4. Mide los videos y los cruza con el ECR. Si se corta, retoma donde quedó.
-5. Descarga los resultados.
+2. Conecta Google Drive, donde se guarda el avance.
+3. Baja, mide y borra los videos de la ronda 2, y al terminar escribe el resultado. Si se corta, retoma.
 
 Una señal solo cuenta si se repite en las dos mitades de la muestra por separado. Con las que no, los pesos no se tocan.
 

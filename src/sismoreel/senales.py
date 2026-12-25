@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+from functools import lru_cache
 
 import cv2
 import imageio_ffmpeg
@@ -34,9 +35,13 @@ def _info(ruta: str) -> tuple[int, int, bool]:
     return ancho, alto, bool(re.search(r"Stream #.*Audio:", salida))
 
 
-def _cuadros(ruta: str, ancho: int, alto: int):
+def _tope(hasta: float | None) -> list[str]:
+    return ["-t", str(hasta)] if hasta else []
+
+
+def _cuadros(ruta: str, ancho: int, alto: int, hasta: float | None = None):
     proceso = subprocess.Popen(
-        [imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", ruta,
+        [imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", ruta, *_tope(hasta),
          "-vf", f"fps={FPS},scale={ancho}:{alto}",
          "-f", "rawvideo", "-pix_fmt", "bgr24", "-"],
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -93,6 +98,11 @@ class _Texto:
         return esq / [ancho, alto, ancho, alto]
 
 
+@lru_cache(maxsize=1)
+def _lector_texto() -> _Texto:
+    return _Texto()
+
+
 def _mascara(cajas: np.ndarray) -> np.ndarray:
     m = np.zeros((90, 50), bool)
     for x0, y0, x1, y1 in cajas:
@@ -139,10 +149,10 @@ def _cortes(dif_hist: np.ndarray, dif_pix: np.ndarray) -> list[int]:
     return cortes
 
 
-def _audio(ruta: str, n: int) -> tuple[np.ndarray, np.ndarray]:
+def _audio(ruta: str, n: int, hasta: float | None = None) -> tuple[np.ndarray, np.ndarray]:
     """Nivel en dBFS y ataques (subida brusca de energía por bandas)."""
     crudo = subprocess.run(
-        [imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", ruta, "-vn",
+        [imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", ruta, *_tope(hasta), "-vn",
          "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
         capture_output=True,
     ).stdout
@@ -157,18 +167,19 @@ def _audio(ruta: str, n: int) -> tuple[np.ndarray, np.ndarray]:
     return db, flujo
 
 
-def extraer(ruta: str, con_texto: bool = True) -> dict:
+def extraer(ruta: str, con_texto: bool = True, hasta: float | None = None) -> dict:
+    """Mide todo el video, o solo los primeros `hasta` segundos."""
     ancho0, alto0, hay_audio = _info(ruta)
     ancho = min(ANCHO, ancho0) // 2 * 2
     alto = round(alto0 * ancho / ancho0 / 2) * 2
-    ocr = _Texto() if con_texto else None
+    ocr = _lector_texto() if con_texto else None
     hay_texto = bool(ocr and ocr.motor)
 
     mov, contraste, foco, foco_x, foco_y = [], [], [], [], []
     d_hist, d_pix, mascaras = [], [], []
     gris_prev = hist_prev = None
 
-    for i, cuadro in enumerate(_cuadros(ruta, ancho, alto)):
+    for i, cuadro in enumerate(_cuadros(ruta, ancho, alto, hasta)):
         chico = cv2.resize(cuadro, (128, max(16, round(128 * alto / ancho))), interpolation=cv2.INTER_AREA)
         gris = cv2.cvtColor(chico, cv2.COLOR_BGR2GRAY)
         hist = cv2.calcHist([cv2.cvtColor(chico, cv2.COLOR_BGR2HSV)], [0, 1, 2], None,
@@ -199,7 +210,7 @@ def extraer(ruta: str, con_texto: bool = True) -> dict:
     if n > 1:
         mov[0] = mov[1]
     area, cambios = _texto_fijo(mascaras, n) if hay_texto else (None, None)
-    db, flujo = _audio(ruta, n) if hay_audio else (None, None)
+    db, flujo = _audio(ruta, n, hasta) if hay_audio else (None, None)
     return {
         "n": n, "ancho": ancho0, "alto": alto0,
         "movimiento": mov, "contraste": np.array(contraste), "foco": np.array(foco),

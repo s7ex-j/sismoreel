@@ -13,6 +13,7 @@ def paquete() -> str:
     with zipfile.ZipFile(memoria, "w", zipfile.ZIP_DEFLATED) as z:
         for r in [RAIZ / "pyproject.toml", RAIZ / "README.md", RAIZ / "herramientas/snapugc.py",
                   RAIZ / "herramientas/snapugc_usados.txt",
+                  RAIZ / "herramientas/ronda2.py",
                   *sorted((RAIZ / "src/sismoreel").glob("*.*"))]:
             z.write(r, r.relative_to(RAIZ).as_posix())
     return base64.b64encode(memoria.getvalue()).decode()
@@ -27,18 +28,22 @@ def codigo(t):
 
 
 CELDAS = [
-    texto("# sismoreel: calibrar con SnapUGC\n\nCorre las celdas en orden, de la 1 a la 5. No hace falta GPU."),
+    texto("# sismoreel: ronda 2\n\nConfirma la fórmula 0.2 y prueba CLIP con videos nuevos. "
+          "Corre las 3 celdas en orden. No hace falta GPU.\n\n"
+          "**Si se corta:** vuelve a correr las celdas 1, 2 y 3. Sigue donde quedó."),
     codigo("#@title 1. Instalar\nimport base64, io, zipfile\n"
            f"zipfile.ZipFile(io.BytesIO(base64.b64decode('{paquete()}'))).extractall('sismoreel')\n"
-           "!pip install -q gdown './sismoreel[texto]'\n!python -c \"import sismoreel, rapidocr_onnxruntime; print('INSTALACIÓN LISTA')\""),
-    codigo("#@title 2. Comprobar los datos\n!python sismoreel/herramientas/snapugc.py comprobar"),
-    codigo("#@title 3. Bajar la muestra\nCANTIDAD = 300 #@param {type:\"integer\"}\n"
-           "!python sismoreel/herramientas/snapugc.py bajar --cantidad {CANTIDAD}"),
-    codigo("#@title 4. Medir y cruzar con la retención real (la más larga)\n"
-           "!sismo calibrar muestra/muestra.csv --metrica ECR --medidas medidas.csv | tee resultado.txt"),
-    codigo("#@title 5. Descargar los resultados\n!zip -qj resultados-sismoreel.zip resultado.txt medidas.csv muestra/muestra.csv\n"
-           "try:\n    from google.colab import files\n    files.download('resultados-sismoreel.zip')\n"
-           "except ImportError:\n    print('resultados-sismoreel.zip')"),
+           "!pip install -q gdown transformers './sismoreel[texto]'\n"
+           "!python -c \"import sismoreel, rapidocr_onnxruntime, torch, transformers; "
+           "print('INSTALACIÓN LISTA', sismoreel.__version__)\""),
+    codigo("#@title 2. Conectar tu Google Drive (ahí se guarda el avance)\n"
+           "from google.colab import drive\ndrive.mount('/content/drive')\n"
+           "CARPETA = '/content/drive/MyDrive/sismoreel'\n!mkdir -p {CARPETA}\nprint('Avance en', CARPETA)"),
+    codigo("#@title 3. Medir todo (déjala corriendo)\nCANTIDAD = 1000 #@param {type:\"integer\"}\n"
+           "!python -u sismoreel/herramientas/ronda2.py --cantidad {CANTIDAD} --carpeta {CARPETA}\n"
+           "import os\nif os.path.exists(f'{CARPETA}/resultado_ronda2.txt'):\n"
+           "    !cd {CARPETA} && zip -qj resultados-ronda2.zip resultado_ronda2.txt medidas_ronda2.csv modelo_clip.npz ronda2.npz\n"
+           "    from google.colab import files\n    files.download(f'{CARPETA}/resultados-ronda2.zip')"),
 ]
 
 if __name__ == "__main__":
