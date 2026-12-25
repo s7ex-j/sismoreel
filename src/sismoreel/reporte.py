@@ -14,10 +14,9 @@ from .puntaje import NOMBRES, UMBRAL, a_json
 INCRUSTAR_MB = 40
 QUE_MIDE = {
     "novedad": "Tiempo desde el último corte o rótulo nuevo",
-    "movimiento": "Cuánto se desplaza la imagen",
+    "estabilidad": "Qué tan quieta está la imagen",
     "audio": "Volumen y golpes de sonido",
     "texto": "Tamaño del texto fijo y cuánto lleva igual",
-    "foco": "Si la mirada tiene un solo lugar a donde ir",
     "contraste": "Diferencia entre luces y sombras",
 }
 
@@ -34,7 +33,7 @@ def _fuente(video: Path, destino: Path) -> str:
 
 def escribir(resultados: list[tuple[Path, dict]], destino: Path) -> Path:
     datos = {"nombres": NOMBRES, "que": QUE_MIDE, "umbral": UMBRAL,
-             "videos": [{"nombre": v.name, "video": _fuente(v, destino), **a_json(r)} for v, r in resultados]}
+             "videos": [{"nombre": v.name, "video": _fuente(v, destino), **a_json({k: x for k, x in r.items() if k != "medidas"})} for v, r in resultados]}
     titulo = resultados[0][0].name if len(resultados) == 1 else "Comparación de versiones"
     crudo = json.dumps(datos, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     pagina = files("sismoreel").joinpath("reporte.html").read_text(encoding="utf-8")

@@ -21,7 +21,7 @@ Se sube a Colab y se corren sus celdas en orden:
 
 1. Instala sismoreel.
 2. Comprueba qué columnas trae SnapUGC y cuántos enlaces siguen vivos.
-3. Baja una muestra al azar (200 videos por defecto).
+3. Baja una muestra al azar (300 videos por defecto, sin repetir los ya usados).
 4. Mide los videos y los cruza con el ECR. Si se corta, retoma donde quedó.
 5. Descarga los resultados.
 

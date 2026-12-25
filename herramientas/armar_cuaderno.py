@@ -12,6 +12,7 @@ def paquete() -> str:
     memoria = io.BytesIO()
     with zipfile.ZipFile(memoria, "w", zipfile.ZIP_DEFLATED) as z:
         for r in [RAIZ / "pyproject.toml", RAIZ / "README.md", RAIZ / "herramientas/snapugc.py",
+                  RAIZ / "herramientas/snapugc_usados.txt",
                   *sorted((RAIZ / "src/sismoreel").glob("*.*"))]:
             z.write(r, r.relative_to(RAIZ).as_posix())
     return base64.b64encode(memoria.getvalue()).decode()
@@ -31,7 +32,7 @@ CELDAS = [
            f"zipfile.ZipFile(io.BytesIO(base64.b64decode('{paquete()}'))).extractall('sismoreel')\n"
            "!pip install -q gdown './sismoreel[texto]'\n!python -c \"import sismoreel, rapidocr_onnxruntime; print('INSTALACIÓN LISTA')\""),
     codigo("#@title 2. Comprobar los datos\n!python sismoreel/herramientas/snapugc.py comprobar"),
-    codigo("#@title 3. Bajar la muestra\nCANTIDAD = 200 #@param {type:\"integer\"}\n"
+    codigo("#@title 3. Bajar la muestra\nCANTIDAD = 300 #@param {type:\"integer\"}\n"
            "!python sismoreel/herramientas/snapugc.py bajar --cantidad {CANTIDAD}"),
     codigo("#@title 4. Medir y cruzar con la retención real (la más larga)\n"
            "!sismo calibrar muestra/muestra.csv --metrica ECR --medidas medidas.csv | tee resultado.txt"),

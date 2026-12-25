@@ -36,12 +36,21 @@ def test_encuentra_el_corte_y_nada_mas(medido):
     assert [c / senales.FPS for c in medido[0]["cortes"]] == [pytest.approx(3.0, abs=0.1)]
 
 
-def test_tramo_quieto_y_mudo_es_riesgo(medido):
-    seg = medido[1]["segundos"]
-    assert seg[2]["riesgo"] and seg[2]["cambios"]
-    assert seg[4]["curva"] > seg[1]["curva"] + 20
+def test_detecta_el_silencio(medido):
     ini, fin = medido[1]["silencios"][0]
     assert ini == 0 and fin == pytest.approx(3.0, abs=0.2)
+
+
+def test_camara_agitada_es_riesgo_y_lo_dice():
+    n = 60
+    mitad = np.arange(n) >= 30
+    s = {"n": n, "ancho": 270, "alto": 480, "movimiento": np.where(mitad, 40.0, 1.0),
+         "contraste": np.full(n, 16.0), "foco": np.full(n, 30.0), "foco_x": np.zeros(n), "foco_y": np.zeros(n),
+         "cortes": [], "texto_area": np.full(n, 2.0), "texto_cambios": [0],
+         "audio_db": np.full(n, -28.0), "audio_ataques": np.full(n, 0.2)}
+    seg = puntaje.evaluar(s)["segundos"]
+    assert not seg[1]["riesgo"] and seg[4]["riesgo"]
+    assert seg[4]["cambios"][0]["senal"] == "estabilidad"
 
 
 def test_los_aportes_suman_el_puntaje(medido):

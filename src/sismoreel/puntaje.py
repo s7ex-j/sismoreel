@@ -1,7 +1,8 @@
 """Convierte las medidas en una curva de atención estimada.
 
-Los pesos y las escalas son una hipótesis de partida, no un hallazgo. Las escalas
-son fijas (no se ajustan a cada video) para que dos versiones se puedan comparar.
+Los pesos salen de cruzar 200 videos de SnapUGC con su retención (docs/RESULTADOS.md) y
+falta confirmarlos con videos nuevos. Las escalas son fijas (no se ajustan a cada video)
+para que dos versiones se puedan comparar.
 """
 from __future__ import annotations
 
@@ -9,9 +10,11 @@ import numpy as np
 
 from .senales import FPS, SILENCIO_DB
 
-PESOS = {"novedad": 0.24, "movimiento": 0.22, "audio": 0.20, "texto": 0.14, "foco": 0.10, "contraste": 0.10}
-NOMBRES = {"novedad": "Novedad", "movimiento": "Movimiento", "audio": "Audio",
-           "texto": "Texto", "foco": "Foco", "contraste": "Contraste"}
+PESOS = {"estabilidad": 0.30, "texto": 0.30, "audio": 0.15, "contraste": 0.15, "novedad": 0.10}
+NOMBRES = {"estabilidad": "Estabilidad", "texto": "Texto", "audio": "Audio",
+           "contraste": "Contraste", "novedad": "Novedad"}
+# Fórmula de la versión 0.1, elegida a mano. Solo se conserva para medir si la nueva la supera.
+PESOS_V1 = {"novedad": 0.24, "movimiento": 0.22, "audio": 0.20, "texto": 0.14, "foco": 0.10, "contraste": 0.10}
 GANCHO_S = 3
 UMBRAL = 40          # por debajo, el segundo cuenta como flojo
 CAIDA = 12           # puntos que baja respecto al segundo anterior
@@ -46,6 +49,7 @@ def normalizar(s: dict) -> dict[str, np.ndarray]:
     v = {
         "novedad": np.exp(-_desde(s["cortes"] + textos, n) / 2.5),
         "movimiento": 1 - np.exp(-s["movimiento"] / 7.0),
+        "estabilidad": np.exp(-s["movimiento"] / 7.0),
         "foco": _escala(s["foco"], 20, 40),
         "contraste": _escala(s["contraste"], 8, 24),
     }
@@ -57,7 +61,7 @@ def normalizar(s: dict) -> dict[str, np.ndarray]:
         v["audio"] = 0.6 * nivel + 0.4 * _escala(_suave(s["audio_ataques"], FPS), 0, 0.5)
     else:
         v["audio"] = np.zeros(n)          # sin pista de audio es silencio, no un dato faltante
-    return {k: _suave(v[k], 7) if k != "novedad" else v[k] for k in PESOS if k in v}
+    return {k: _suave(v[k], 7) if k != "novedad" else v[k] for k in {**PESOS, **PESOS_V1} if k in v}
 
 
 def _por_segundo(x, n) -> np.ndarray:
@@ -82,9 +86,9 @@ def _consejo(señal: str, s: dict, i: int) -> str:
     tramo = slice(i * FPS, (i + 1) * FPS)
     if señal == "novedad":
         return "Mete un corte, un acercamiento o un rótulo nuevo aquí."
-    if señal == "movimiento":
-        return (f"La imagen casi no se mueve ({s['movimiento'][tramo].mean():.1f} % de la pantalla por segundo): "
-                "anima algo, acerca la cámara o recorta este tramo.")
+    if señal == "estabilidad":
+        return (f"La imagen se mueve mucho ({s['movimiento'][tramo].mean():.0f} % de la pantalla por segundo): "
+                "fija la cámara o frena la animación para que se entienda de un vistazo.")
     if señal == "audio":
         if s["audio_db"] is None:
             return "El video no tiene pista de audio: agrega voz, música o un efecto."
@@ -96,14 +100,13 @@ def _consejo(señal: str, s: dict, i: int) -> str:
         if s["texto_area"][tramo].mean() < 0.3:
             return "No hay texto fijo: una palabra clave grande ayuda a quien lo ve sin sonido."
         return "El texto es pequeño o lleva rato igual: agrándalo o cámbialo."
-    if señal == "foco":
-        return "Hay muchos puntos compitiendo: aísla al protagonista o limpia el fondo."
     return "La imagen se ve plana: separa más al sujeto del fondo con luz o color."
 
 
 def evaluar(s: dict, pesos: dict | None = None) -> dict:
     n = s["n"]
-    v = normalizar(s)
+    todas = normalizar(s)
+    v = {k: todas[k] for k in PESOS if k in todas}
     pesos = {k: (pesos or PESOS)[k] for k in v}
     total = sum(pesos.values())
     pesos = {k: p / total for k, p in pesos.items()}      # reparte el peso de lo no medido
@@ -118,6 +121,9 @@ def evaluar(s: dict, pesos: dict | None = None) -> dict:
     m = min(GANCHO_S, len(seg_curva))
     w = np.array([2.0, 1.0, 1.0][:m]); w /= w.sum()       # el primer segundo vale doble
     gancho_partes = [{"senal": k, "puntos": float(seg_aporte[k][:m] @ w), "maximo": 100 * pesos[k]} for k in v]
+
+    viejos = {k: p for k, p in PESOS_V1.items() if k in todas}
+    curva_v1 = 100 * np.sum([p * todas[k] for k, p in viejos.items()], axis=0) / sum(viejos.values())
 
     segundos = []
     for i, valor in enumerate(seg_curva):
@@ -141,7 +147,9 @@ def evaluar(s: dict, pesos: dict | None = None) -> dict:
         "duracion": n / FPS, "fps": FPS, "pesos": pesos,
         "no_medido": [k for k in PESOS if k not in v],
         "curva": curva, "senales": v,
-        "gancho": {"puntaje": float(seg_curva[:m] @ w), "partes": gancho_partes},
+        "gancho": {"puntaje": float(seg_curva[:m] @ w), "partes": gancho_partes,
+                   "v1": float(_por_segundo(curva_v1, n)[:m] @ w)},
+        "medidas": {k: x for k, x in todas.items() if k != "estabilidad"},
         "promedio": float(curva.mean()),
         "segundos": segundos,
         "cortes": [c / FPS for c in s["cortes"]],

@@ -32,19 +32,19 @@ Para usarlo desde Claude, copia `skills/sismoreel` a tu carpeta de skills.
 
 | Señal | Peso | Qué mide |
 |---|---|---|
-| Novedad | 24 % | Tiempo desde el último corte o rótulo nuevo |
-| Movimiento | 22 % | Desplazamiento de la imagen (flujo óptico), sin contar los cortes |
-| Audio | 20 % | Volumen y golpes de sonido |
-| Texto | 14 % | Tamaño del texto fijo; pierde efecto si no cambia |
-| Foco | 10 % | Si lo llamativo está en un solo lugar (saliencia por residuo espectral) |
-| Contraste | 10 % | Diferencia entre luces y sombras |
+| Estabilidad | 30 % | Qué tan quieta está la imagen (flujo óptico), sin contar los cortes |
+| Texto | 30 % | Tamaño del texto fijo; pierde efecto si no cambia |
+| Audio | 15 % | Volumen y golpes de sonido |
+| Contraste | 15 % | Diferencia entre luces y sombras |
+| Novedad | 10 % | Tiempo desde el último corte o rótulo nuevo |
 
 La curva es la suma de esos aportes y el gancho es su promedio en 0–3 s, con el primer segundo contado doble.
 Las escalas son fijas para que dos versiones se puedan comparar.
 
 ## Qué no hace
 
-- **Los pesos están elegidos a mano.** Todavía no se comprobaron con retención real; para eso es `calibrar`.
+- **La relación con la retención es débil y falta confirmarla.** Los pesos se ajustaron con 200 videos de Snapchat;
+  ahí el gancho ordena bien unos 6 de cada 10 pares. Ver [docs/RESULTADOS.md](docs/RESULTADOS.md).
 - No predice vistas ni viralidad.
 - No entiende la historia. Un plano fijo que despierta curiosidad saldrá bajo aunque retenga.
 - Detecta que aparece un rótulo, no lo que dice. Si cambian las palabras en el mismo lugar, puede no notarlo,
@@ -54,4 +54,5 @@ Las escalas son fijas para que dos versiones se puedan comparar.
 
 1. **Análisis local**: listo.
 2. **Cerebral**, con TRIBE v2 en Colab: pendiente. Sus pesos son CC BY-NC 4.0 (uso no comercial).
-3. **Calibración**: el comando funciona; falta correrlo con datos reales. Ver [docs/DATOS.md](docs/DATOS.md).
+3. **Calibración**: primera ronda hecha con 200 videos de SnapUGC; falta la prueba con videos nuevos.
+   Ver [docs/RESULTADOS.md](docs/RESULTADOS.md) y [docs/DATOS.md](docs/DATOS.md).

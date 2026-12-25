@@ -49,7 +49,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 const D=JSON.parse(document.getElementById('datos').textContent),m=document.getElementById('m');
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const N=D.nombres,f0=x=>Math.round(x),f1=x=>x.toFixed(1);
-const AVISO=`<p class="nota">La curva es una estimación hecha con pesos elegidos a mano, todavía sin comprobar con retención real. Sirve para comparar versiones y encontrar momentos flojos. No mide si la historia da curiosidad ni predice vistas.</p>`;
+const AVISO=`<p class="nota">La curva es una estimación. Sus pesos salen de 200 videos de Snapchat y falta confirmarlos con videos nuevos; la relación con la retención es débil. Sirve para comparar versiones y encontrar momentos flojos. No mide si la historia da curiosidad ni predice vistas.</p>`;
 function grafico(el,{series,dur,fps,max=100,alto=190,bandas=[],marcas=[],umbral,irA,etiqueta,ejeY=true}){
   let cursor=null;
   function dibuja(){

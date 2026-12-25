@@ -19,6 +19,7 @@ from pathlib import Path
 ARCHIVO = "1Mv5Esq5gGuxRTayabRUb5NmHwEN3JdbD"      # "train set" en dataset/readme.md de SnapUGC_Engagement
 ORIGEN = Path("snapugc_train")
 MUESTRA = Path("muestra")
+USADOS = Path(__file__).with_name("snapugc_usados.txt")
 MAX_MB = 60
 # Copia no oficial de los videos en Hugging Face, con el mismo Id. Las métricas salen siempre del CSV oficial.
 COPIA = [f"tcm03/SnapUGC_{i}" for i in range(4)] + ["tcm03/SnapUGC"]
@@ -138,6 +139,9 @@ def bajar_muestra(filas, enlace, cantidad: int) -> None:
     if not ecr or not ident:
         sys.exit(f"No reconozco las columnas: {list(filas[0])}. Pégale esta línea a Claude.")
     MUESTRA.mkdir(exist_ok=True)
+    if USADOS.exists():                                    # no repetir los que ya sirvieron para ajustar
+        usados = set(USADOS.read_text().split())
+        filas = [f for f in filas if Path(f[ident]).name not in usados]
     orden = random.Random(0).sample(filas, len(filas))    # al azar, pero siempre el mismo orden
     copia = indice_copia()
     logrados, intentos, de_copia = [], 0, 0

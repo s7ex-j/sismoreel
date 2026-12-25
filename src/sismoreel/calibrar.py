@@ -31,8 +31,8 @@ def leer(ruta: Path, metrica: str) -> list[tuple[Path, float]]:
 
 def resumen(r: dict) -> dict[str, float]:
     m = min(3, len(r["segundos"])) * r["fps"]
-    datos = {"gancho": r["gancho"]["puntaje"], "promedio": r["promedio"], "duracion": r["duracion"]}
-    for k, v in r["senales"].items():
+    datos = {"gancho": r["gancho"]["puntaje"], "gancho v0.1": r["gancho"]["v1"], "promedio": r["promedio"], "duracion": r["duracion"]}
+    for k, v in r["medidas"].items():
         datos[f"{k} 0-3 s"] = float(v[:m].mean())
         datos[f"{k} total"] = float(v.mean())
     return datos
