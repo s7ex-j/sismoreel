@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITULO__</title>
+<style>
+:root{color-scheme:light;--fondo:#f4f5f2;--sup:#fff;--tinta:#191919;--tinta2:#5c5f5a;--linea:#dcdfd8;--s1:#257de0;--s2:#f47230;--s3:#00b894;--riesgo:#ec4647;--riesgo-f:#ec464722;--medio-f:#f2a6002b;--medio:#a86f00}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--fondo:#111211;--sup:#191919;--tinta:#efefef;--tinta2:#a3a59f;--linea:#33352f;--s1:#338ced;--s2:#e76624;--s3:#00a888;--riesgo:#eb6263;--riesgo-f:#eb626333;--medio-f:#d28e0533;--medio:#e0a63a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1160px;margin:0 auto;padding:20px 16px 64px}
+h1{font-size:1.45rem;line-height:1.2;margin:0 0 4px;overflow-wrap:anywhere}
+h2{font-size:1.08rem;margin:0 0 4px}
+p{margin:0 0 10px;max-width:68ch}.nota{color:var(--tinta2);font-size:.9rem}
+.rejilla{display:grid;gap:20px;margin-top:18px}
+section{background:var(--sup);border:1px solid var(--linea);border-radius:10px;padding:16px;min-width:0}
+.visor{position:sticky;top:0;z-index:3;display:flex;gap:12px;align-items:center;background:var(--sup);border:1px solid var(--linea);border-radius:10px;padding:10px;align-self:start}
+.marco{position:relative;flex:none}
+.marco video{display:block;height:34vh;max-width:52vw;background:#000;border-radius:6px}
+.punto{position:absolute;width:26px;height:26px;margin:-13px;border:2px solid #fff;outline:2px solid #000a;border-radius:50%;pointer-events:none;display:none}
+.lectura b{font-size:1.9rem;line-height:1.1;display:block;font-variant-numeric:tabular-nums}
+.lectura{min-width:0}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--linea);border-radius:8px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:focus-visible,summary:focus-visible,svg:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+@media(min-width:900px){.rejilla.uno{grid-template-columns:300px minmax(0,1fr)}.visor{flex-direction:column;align-items:stretch;top:16px}.marco video{width:100%;height:auto;max-width:none;max-height:62vh}}
+svg{display:block;width:100%;touch-action:pan-y;cursor:crosshair}
+svg text{fill:var(--tinta2);font-size:12px;font-variant-numeric:tabular-nums}
+.fila{display:grid;grid-template-columns:96px 1fr 92px;gap:10px;align-items:center;padding:5px 0;font-size:.95rem}
+.barra{height:10px;background:var(--linea);border-radius:0 4px 4px 0}.barra i{display:block;height:100%;background:var(--s1);border-radius:0 4px 4px 0}
+.fila span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grande{font-size:2.6rem;font-weight:650;line-height:1;font-variant-numeric:tabular-nums}
+.cambio{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--linea)}
+.cambio ul{margin:4px 0 0;padding-left:18px}.cambio button{align-self:start;font-variant-numeric:tabular-nums}
+.et{font-weight:600}.et.r2{color:var(--riesgo)}.et.r1{color:var(--medio)}
+.minis{display:grid;gap:14px 20px;margin-top:10px}@media(min-width:620px){.minis{grid-template-columns:1fr 1fr}}
+.minis h3{font-size:.95rem;margin:0;font-weight:600}
+.tabla{overflow-x:auto}table{border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums;width:100%}
+th,td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--linea);white-space:nowrap}th:first-child,td:first-child{text-align:left}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.cmp th,.cmp td{white-space:normal;overflow-wrap:anywhere;min-width:64px}
+.ley{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.88rem;color:var(--tinta2);margin:6px 0}.ley i{display:inline-block;width:14px;height:10px;margin-right:6px;border-radius:2px}
+.videos{display:flex;gap:14px;overflow-x:auto}.videos figure{margin:0;flex:none}.videos video{height:300px;border-radius:6px;background:#000}.videos figcaption{font-size:.9rem;max-width:200px;overflow-wrap:anywhere}
+</style>
+</head>
+<body><main id="m"></main>
+<script id="datos" type="application/json">__DATOS__</script>
+<script>
+const D=JSON.parse(document.getElementById('datos').textContent),m=document.getElementById('m');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const N=D.nombres,f0=x=>Math.round(x),f1=x=>x.toFixed(1);
+const AVISO=`<p class="nota">La curva es una estimación hecha con pesos elegidos a mano, todavía sin comprobar con retención real. Sirve para comparar versiones y encontrar momentos flojos. No mide si la historia da curiosidad ni predice vistas.</p>`;
+function grafico(el,{series,dur,fps,max=100,alto=190,bandas=[],marcas=[],umbral,irA,etiqueta,ejeY=true}){
+  let cursor=null;
+  function dibuja(){
+    const W=Math.max(260,el.clientWidth),H=alto,L=ejeY?30:4,R=6,T=8,B=20,x=t=>L+(W-L-R)*t/dur,y=v=>T+(H-T-B)*(1-v/max);
+    let s=`<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(etiqueta)}">`;
+    for(const b of bandas)s+=`<rect x="${x(b.a)}" y="${T}" width="${Math.max(1,x(Math.min(dur,b.b))-x(b.a))}" height="${H-T-B}" fill="var(--${b.n==2?'riesgo':'medio'}-f)"/>`;
+    if(ejeY)for(const v of [0,50,100])s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--linea)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+    else s+=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="var(--linea)"/>`;
+    if(umbral)s+=`<line x1="${L}" x2="${W-R}" y1="${y(umbral)}" y2="${y(umbral)}" stroke="var(--tinta2)" stroke-dasharray="3 4"/>`;
+    const paso=[1,2,5,10,15,30,60].find(p=>dur/p*34<W-L)||60;
+    for(let t=0;t<=dur;t+=paso)s+=`<text x="${x(t)}" y="${H-5}" text-anchor="${t?'middle':'start'}">${t}${t?'':' s'}</text>`;
+    for(const c of marcas)s+=`<line x1="${x(c)}" x2="${x(c)}" y1="${H-B}" y2="${H-B-9}" stroke="var(--tinta)" stroke-width="2"/>`;
+    for(const q of series){const p=q.v.map((v,i)=>`${i?'L':'M'}${x((i+.5)/fps).toFixed(1)} ${y(v).toFixed(1)}`).join('');s+=`<path d="${p}" fill="none" stroke="var(--${q.c})" stroke-width="2" stroke-linejoin="round"/>`}
+    s+=`<line class="cur" y1="${T}" y2="${H-B}" stroke="var(--tinta)" stroke-width="1.5" visibility="hidden"/></svg>`;
+    el.innerHTML=s;const svg=el.firstChild,cur=svg.querySelector('.cur');
+    cursor=t=>{cur.setAttribute('x1',x(t));cur.setAttribute('x2',x(t));cur.setAttribute('visibility','visible')};
+    const tiempo=e=>Math.max(0,Math.min(dur-.01,(e.clientX-svg.getBoundingClientRect().left-L)/(W-L-R)*dur));
+    let abajo=false;
+    svg.onpointerdown=e=>{abajo=true;irA(tiempo(e))};svg.onpointermove=e=>{if(abajo||e.pointerType=='mouse')irA(tiempo(e),!abajo)};
+    svg.onpointerup=svg.onpointerleave=svg.onpointercancel=()=>{abajo=false};
+  }
+  dibuja();new ResizeObserver(()=>{if(el.clientWidth!=el._w){el._w=el.clientWidth;dibuja()}}).observe(el);
+  return t=>cursor(t);
+}
+const tramo=s=>`${s}–${s+1} s`;
+function uno(d){
+  const segs=d.segundos,riesgo=segs.filter(s=>s.riesgo),partes=[...d.gancho.partes].sort((a,b)=>b.maximo-a.maximo);
+  // agrupa segundos seguidos que piden lo mismo
+  const grupos=[];for(const s of riesgo){const g=grupos.at(-1),k=s.cambios.map(c=>c.senal).join();if(g&&g.b==s.s&&g.k==k){g.b=s.s+1;if(s.riesgo>g.n||s.riesgo==g.n&&s.curva<g.s.curva)g.s=s;g.n=Math.max(g.n,s.riesgo)}else grupos.push({a:s.s,b:s.s+1,k,n:s.riesgo,s})}
+  m.innerHTML=`<h1>${esc(d.nombre)}</h1><p class="nota">${f1(d.duracion)} s · ${d.ancho}×${d.alto} · ${d.cortes.length} ${d.cortes.length==1?'corte':'cortes'}</p>${AVISO}
+  <div class="rejilla uno"><div class="visor"><div class="marco"><video src="${d.video}" controls playsinline preload="auto"></video><span class="punto"></span></div>
+  <div class="lectura"><span class="nota" id="t"></span><b id="v"></b><span id="e"></span><p style="margin-top:8px"><button id="f" aria-pressed="false">Ver foco</button></p></div></div>
+  <div class="rejilla" style="margin:0">
+  <section><h2>Curva de atención estimada</h2><p class="nota">Toca la curva para ir a ese momento. Las rayas de abajo son cortes; la línea punteada es el umbral de ${D.umbral}.</p><div id="g"></div>
+  <div class="ley"><span><i style="background:var(--medio-f)"></i>▲ Revisar</span><span><i style="background:var(--riesgo-f)"></i>■ Riesgo de abandono</span></div></section>
+  <section><h2>Gancho (0–3 s)</h2><p><span class="grande">${f0(d.gancho.puntaje)}</span> de 100. Es la suma de estos puntos; el primer segundo vale doble.</p>
+  ${partes.map(p=>`<div class="fila"><span>${N[p.senal]}</span><div class="barra"><i style="width:${100*p.puntos/p.maximo}%"></i></div><span>${f1(p.puntos)} de ${f0(p.maximo)}</span></div>`).join('')}
+  ${d.no_medido.length?`<p class="nota">No se midió: ${d.no_medido.map(k=>N[k].toLowerCase()).join(', ')}. Su peso se repartió entre las demás.</p>`:''}</section>
+  <section><h2>Qué cambiar</h2>${grupos.length?grupos.map(g=>`<div class="cambio"><button data-t="${g.a}">${g.a}–${g.b} s</button><div><span class="et r${g.n}">${g.n==2?'■ Riesgo de abandono':'▲ Revisar'}</span>: ${g.b-g.a>1?`en el peor segundo (${g.s.s}–${g.s.s+1}), `:''}${esc(g.s.razones.join('; '))}.<ul>${g.s.cambios.map(c=>`<li>${esc(c.texto)} <span class="nota">(hasta +${f0(c.gana)} puntos)</span></li>`).join('')}</ul></div></div>`).join(''):'<p>Ningún segundo cruzó el umbral. Eso no garantiza que retenga: solo que no hay tramos planos.</p>'}
+  ${d.silencios.length?`<p class="nota" style="margin-top:10px">Silencios: ${d.silencios.map(s=>`${f1(s[0])}–${f1(s[1])} s`).join(', ')}.</p>`:''}</section>
+  <section><h2>Cada señal por separado</h2><p class="nota">De 0 a 100 según una escala fija, igual para todos los videos.</p><div class="minis">${Object.keys(d.senales).map(k=>`<div><h3>${N[k]} <span class="nota">pesa ${f0(100*d.pesos[k])} %</span></h3><p class="nota" style="margin:0">${esc(D.que[k])}</p><div data-k="${k}"></div></div>`).join('')}</div></section>
+  <section><details><summary>Tabla por segundo</summary><p class="nota">Puntos que aporta cada señal; juntas suman la curva.</p><div class="tabla"><table><tr><th>Segundo</th><th>Curva</th>${Object.keys(d.senales).map(k=>`<th>${N[k]}</th>`).join('')}<th>Estado</th></tr>${segs.map(s=>`<tr><td>${tramo(s.s)}</td><td>${f0(s.curva)}</td>${Object.keys(d.senales).map(k=>`<td>${f1(s.aporte[k])}</td>`).join('')}<td>${['','▲ Revisar','■ Riesgo'][s.riesgo]}</td></tr>`).join('')}</table></div></details></section>
+  </div></div>`;
+  const vid=m.querySelector('video'),q=i=>m.querySelector(i),pt=q('.punto');let foco=false;
+  const irA=t=>{vid.pause();vid.currentTime=t;pinta(t)};
+  const cs=[grafico(q('#g'),{series:[{v:d.curva,c:'s1'}],dur:d.duracion,fps:d.fps,bandas:riesgo.map(s=>({a:s.s,b:s.s+1,n:s.riesgo})),marcas:d.cortes,umbral:D.umbral,irA:(t,h)=>h?0:irA(t),etiqueta:'Curva de atención por segundo'})];
+  m.querySelectorAll('[data-k]').forEach(el=>cs.push(grafico(el,{series:[{v:d.senales[el.dataset.k].map(x=>x*100),c:'s1'}],dur:d.duracion,fps:d.fps,alto:74,ejeY:false,irA:(t,h)=>h?0:irA(t),etiqueta:N[el.dataset.k]})));
+  function pinta(t){const i=Math.min(d.curva.length-1,Math.floor(t*d.fps)),s=segs[Math.min(segs.length-1,Math.floor(t))];cs.forEach(c=>c(Math.min(t,d.duracion)));
+    q('#t').textContent=`Segundo ${f1(t)}`;q('#v').textContent=f0(d.curva[i]);q('#e').innerHTML=s.riesgo?`<span class="et r${s.riesgo}">${s.riesgo==2?'■ Riesgo':'▲ Revisar'}</span>`:'Sin alerta';
+    pt.style.display=foco?'block':'none';pt.style.left=100*d.foco.x[i]+'%';pt.style.top=100*d.foco.y[i]+'%'}
+  const bucle=()=>{pinta(vid.currentTime);if(!vid.paused)requestAnimationFrame(bucle)};
+  vid.onplay=bucle;vid.onseeked=()=>pinta(vid.currentTime);pinta(0);
+  q('#f').onclick=e=>{foco=!foco;e.target.setAttribute('aria-pressed',foco);e.target.textContent=foco?'Ocultar foco':'Ver foco';pinta(vid.currentTime)};
+  m.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>irA(+b.dataset.t));
+}
+function varios(L){
+  const col=['s1','s2','s3'],dur=Math.max(...L.map(d=>d.duracion)),K=Object.keys(L[0].senales),P=(d,k)=>d.gancho.partes.find(p=>p.senal==k)?.puntos;
+  m.innerHTML=`<h1>Comparación de versiones</h1>${AVISO}<div class="rejilla"><section><div class="videos">${L.map((d,i)=>`<figure><video src="${d.video}" controls playsinline preload="auto"></video><figcaption><i style="display:inline-block;width:14px;height:4px;vertical-align:middle;background:var(--${col[i]})"></i> ${esc(d.nombre)}</figcaption></figure>`).join('')}</div></section>
+  <section><h2>Curvas de atención estimada</h2><div class="ley">${L.map((d,i)=>`<span><i style="background:var(--${col[i]});height:4px;vertical-align:middle"></i>${esc(d.nombre)}</span>`).join('')}</div><div id="g"></div><p id="t" class="nota" aria-live="polite"></p></section>
+  <section><h2>En qué se diferencian</h2><div class="tabla"><table class="cmp"><tr><th></th>${L.map(d=>`<th>${esc(d.nombre)}</th>`).join('')}</tr>
+  <tr><td><b>Gancho (0–3 s)</b></td>${L.map(d=>`<td><b>${f0(d.gancho.puntaje)}</b></td>`).join('')}</tr>${K.map(k=>`<tr><td>· ${N[k]}</td>${L.map(d=>`<td>${P(d,k)==null?'—':f1(P(d,k))}</td>`).join('')}</tr>`).join('')}
+  <tr><td>Promedio de la curva</td>${L.map(d=>`<td>${f0(d.promedio)}</td>`).join('')}</tr><tr><td>Segundos con alerta</td>${L.map(d=>`<td>${d.segundos.filter(s=>s.riesgo).length} de ${d.segundos.length}</td>`).join('')}</tr><tr><td>Duración</td>${L.map(d=>`<td>${f1(d.duracion)} s</td>`).join('')}</tr></table></div></section></div>`;
+  const vs=[...m.querySelectorAll('video')],lee=t=>{c(t);m.querySelector('#t').textContent=`Segundo ${f1(t)}: `+L.map(d=>`${d.nombre} ${t<d.duracion?f0(d.curva[Math.min(d.curva.length-1,Math.floor(t*d.fps))]):'terminó'}`).join(' · ')};
+  const c=grafico(m.querySelector('#g'),{series:L.map((d,i)=>({v:d.curva,c:col[i]})),dur,fps:L[0].fps,umbral:D.umbral,irA:(t,h)=>{lee(t);if(!h)vs.forEach((v,i)=>{v.pause();v.currentTime=Math.min(t,L[i].duracion-.05)})},etiqueta:'Curvas superpuestas'});lee(0);
+}
+D.videos.length>1?varios(D.videos):uno(D.videos[0]);
+</script></body></html>
