@@ -12,10 +12,14 @@ Python 3.10 o superior. FFmpeg viene incluido en las dependencias.
 ```
 git clone https://github.com/s7ex-j/sismoreel
 cd sismoreel
-pip install -e ".[texto]"
+pip install -e ".[texto,contenido]"
 ```
 
-`[texto]` agrega la detección de texto en pantalla. Sin ese extra, el reporte avisa que esa señal no se midió.
+- `[texto]` detecta el texto en pantalla.
+- `[contenido]` agrega la nota de contenido con CLIP. Instala PyTorch y, la primera vez, baja el modelo de Hugging Face
+  (varios cientos de MB). No necesita GPU.
+
+Sin un extra, la herramienta funciona igual y avisa qué no midió.
 
 ## Usar
 
@@ -28,7 +32,12 @@ sismo calibrar datos.csv --metrica ECR
 Los reportes traen el video dentro (hasta 40 MB) y se abren sin internet. También se guarda un `.json` con las medidas.
 Para usarlo desde Claude, copia `skills/sismoreel` a tu carpeta de skills.
 
-## De dónde sale el número
+## De dónde salen los números
+
+**Contenido (0–5 s).** CLIP resume lo que se ve y un modelo entrenado con videos de SnapUGC lo ubica frente a 291 que no
+vio: un 70 supera a 70 de cada 100. Es lo que mejor predice la retención, pero no dice por qué.
+
+**Curva y gancho (0–3 s).** Explican cada segundo con medidas simples:
 
 | Señal | Peso | Qué mide |
 |---|---|---|
@@ -43,8 +52,8 @@ Las escalas son fijas para que dos versiones se puedan comparar.
 
 ## Qué no hace
 
-- **La relación con la retención es débil y falta confirmarla.** Los pesos se ajustaron con 200 videos de Snapchat;
-  ahí el gancho ordena bien unos 6 de cada 10 pares. Ver [docs/RESULTADOS.md](docs/RESULTADOS.md).
+- **Acierta más que el azar, no siempre.** Entre dos videos, el contenido acierta cuál retiene más el 65 % de las veces y
+  el gancho el 58 %. Se comprobó en videos nuevos de Snapchat, no en Instagram. Ver [docs/RESULTADOS.md](docs/RESULTADOS.md).
 - No predice vistas ni viralidad.
 - No entiende la historia. Un plano fijo que despierta curiosidad saldrá bajo aunque retenga.
 - Detecta que aparece un rótulo, no lo que dice. Si cambian las palabras en el mismo lugar, puede no notarlo,
@@ -53,6 +62,7 @@ Las escalas son fijas para que dos versiones se puedan comparar.
 ## Estado
 
 1. **Análisis local**: listo.
-2. **Cerebral**, con TRIBE v2 en Colab: pendiente. Sus pesos son CC BY-NC 4.0 (uso no comercial).
-3. **Calibración**: primera ronda hecha con 200 videos de SnapUGC; falta la prueba con videos nuevos.
-   Ver [docs/RESULTADOS.md](docs/RESULTADOS.md) y [docs/DATOS.md](docs/DATOS.md).
+2. **Contenido con CLIP**: listo, comprobado con videos apartados.
+3. **Calibración**: dos rondas hechas con 1200 videos de SnapUGC. Falta comprobarlo con reels de Instagram.
+4. **Cerebral**, con TRIBE v2 en Colab: experimento pendiente. Solo entra si mejora a CLIP. Sus pesos son CC BY-NC 4.0
+   (uso no comercial).

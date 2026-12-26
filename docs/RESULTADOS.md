@@ -43,5 +43,34 @@ Escrita el 25 de diciembre de 2026, sin haber medido ninguno de estos videos. La
   la mejoren, siguen en el reporte: dicen qué pasa en cada segundo, y CLIP no.
 - No se miran resultados hasta terminar.
 
-Todo esto son asociaciones entre videos de Snapchat: fijar la cámara o agregar texto no garantiza más retención, y falta
+### Resultado (25 de diciembre de 2026)
+
+Se midieron los 1000 videos sin perder ninguno. Las dos pruebas se cumplieron con las reglas de arriba.
+
+| Predicción | Videos | Spearman con el ECR | Intervalo del 95 % | Pares bien ordenados |
+|---|---|---|---|---|
+| Gancho 0.1 | 1000 | +0.11 | +0.05 a +0.17 | 54 % |
+| **Gancho 0.2** | 1000 | **+0.25** | +0.19 a +0.31 | 58 % |
+| **CLIP** | 291 del examen | **+0.43** | +0.33 a +0.53 | 65 % |
+| CLIP + señales | 291 del examen | +0.46 | +0.36 a +0.56 | 66 % |
+
+- **Prueba 1: la fórmula 0.2 se confirma.** El 0.25 coincide con la estimación prudente de la ronda 1; el 0.31 era
+  optimista. El cuarto con mejor gancho retuvo de media al 60 % y el peor al 41 %.
+- **Prueba 2: CLIP se agrega.** Supera al gancho 0.2 por 0.18 (0.06 a 0.30). El cuarto que CLIP pone arriba retuvo al
+  63 % y el de abajo al 29 %. Con las métricas barajadas, el mismo procedimiento da 0.00.
+- **Sumar las señales a CLIP no lo mejora de forma clara** (+0.02, de −0.00 a +0.05). Quedan en el reporte para explicar
+  cada segundo, no en la nota de contenido.
+- Texto, audio y contraste ayudan y el movimiento resta, otra vez. Foco y novedad siguen sin relación clara.
+
+Cuánto fiarse al comparar dos videos con la nota de contenido (análisis posterior, no estaba acordado):
+
+| Diferencia entre las notas | Acierta cuál retiene más |
+|---|---|
+| Menos de 5 puntos | 52 % |
+| 5 a 15 | 55 % |
+| 15 a 30 | 62 % |
+| 30 a 50 | 67 % |
+| Más de 50 | 78 % |
+
+Todo esto son asociaciones entre videos de Snapchat: fijar la cámara, agregar texto o parecerse a los videos de arriba no garantiza más retención, y falta
 ver si vale en Instagram.

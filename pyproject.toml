@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sismoreel"
-version = "0.2.0"
+version = "0.3.0"
 description = "Mide un reel segundo a segundo: movimiento, cortes, audio, texto y riesgo de abandono"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -13,6 +13,7 @@ dependencies = ["numpy>=1.24", "opencv-python-headless>=4.8", "imageio-ffmpeg>=0
 
 [project.optional-dependencies]
 texto = ["rapidocr-onnxruntime>=1.2.3"]
+contenido = ["torch>=2.1", "transformers>=4.40"]
 dev = ["pytest"]
 
 [project.scripts]
@@ -22,4 +23,4 @@ sismo = "sismoreel.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-sismoreel = ["*.html"]
+sismoreel = ["*.html", "*.npz"]

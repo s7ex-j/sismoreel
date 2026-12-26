@@ -1,7 +1,7 @@
 """Convierte las medidas en una curva de atención estimada.
 
-Los pesos salen de cruzar 200 videos de SnapUGC con su retención (docs/RESULTADOS.md) y
-falta confirmarlos con videos nuevos. Las escalas son fijas (no se ajustan a cada video)
+Los pesos salen de cruzar 200 videos de SnapUGC con su retención y se confirmaron en
+otros 1000 (docs/RESULTADOS.md). Las escalas son fijas (no se ajustan a cada video)
 para que dos versiones se puedan comparar.
 """
 from __future__ import annotations

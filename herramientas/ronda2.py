@@ -27,9 +27,8 @@ import numpy as np
 
 import snapugc
 from sismoreel import calibrar, puntaje, senales
+from sismoreel.contenido import CLIP, SEGUNDOS, Clip
 
-SEGUNDOS = 5                 # la ventana que mide el ECR; el gancho usa los 3 primeros
-CLIP = "openai/clip-vit-base-patch16"
 GUARDAR_CADA = 20
 ALFAS = np.geomspace(0.1, 1000, 13)
 
@@ -40,32 +39,6 @@ def reservado(ident: str) -> bool:
 
 
 # ---------- medir ----------
-class Clip:
-    def __init__(self):
-        import torch
-        from transformers import CLIPVisionModelWithProjection
-        self.torch = torch
-        self.equipo = "cuda" if torch.cuda.is_available() else "cpu"
-        self.modelo = CLIPVisionModelWithProjection.from_pretrained(CLIP).to(self.equipo).eval()
-
-    def video(self, ruta: Path) -> np.ndarray:
-        """Una huella de 512 números por segundo, siempre 5 (repite la última si el video es corto)."""
-        crudo = subprocess.run(
-            [imageio_ffmpeg.get_ffmpeg_exe(), "-v", "error", "-i", str(ruta), "-t", str(SEGUNDOS), "-vf",
-             "fps=1,scale=224:224:force_original_aspect_ratio=increase:flags=bicubic,crop=224:224",
-             "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
-        n = min(SEGUNDOS, len(crudo) // (224 * 224 * 3))
-        if n == 0:
-            raise senales.ErrorVideo("sin cuadros para CLIP")
-        x = np.frombuffer(crudo[:n * 224 * 224 * 3], np.uint8).reshape(n, 224, 224, 3).astype(np.float32) / 255
-        x = (x - [0.48145466, 0.4578275, 0.40821073]) / [0.26862954, 0.26130258, 0.27577711]
-        t = self.torch.from_numpy(x.transpose(0, 3, 1, 2).astype(np.float32)).to(self.equipo)
-        with self.torch.inference_mode():
-            e = self.modelo(pixel_values=t).image_embeds.float().cpu().numpy()
-        e /= np.linalg.norm(e, axis=1, keepdims=True)
-        return np.concatenate([e, np.repeat(e[-1:], SEGUNDOS - n, axis=0)]).astype(np.float16)
-
-
 def duracion(ruta: Path) -> float:
     texto = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-i", str(ruta)],
                            capture_output=True, text=True, errors="replace").stderr

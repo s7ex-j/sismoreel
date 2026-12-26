@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import calibrar, puntaje, reporte, senales
+from . import calibrar, contenido, puntaje, reporte, senales
 
 
 def _medir(video: Path, args) -> dict:
@@ -17,11 +17,22 @@ def _medir(video: Path, args) -> dict:
         pesos = json.loads(args.pesos.read_text(encoding="utf-8"))
         if set(pesos) != set(puntaje.PESOS) or min(pesos.values()) < 0 or sum(pesos.values()) <= 0:
             raise ValueError("El archivo de pesos debe tener exactamente: " + ", ".join(puntaje.PESOS))
-    return puntaje.evaluar(senales.extraer(str(video), not args.sin_texto), pesos)
+    r = puntaje.evaluar(senales.extraer(str(video), not args.sin_texto), pesos)
+    r["contenido"] = None
+    if args.orden != "calibrar" and not args.sin_contenido and contenido.disponible():
+        try:
+            r["contenido"] = contenido.evaluar(video)
+        except OSError as e:                 # primera vez sin internet: falta bajar CLIP
+            print(f"  Sin nota de contenido: no pude cargar CLIP ({str(e).splitlines()[0]})", file=sys.stderr)
+    return r
 
 
 def _resumen(video: Path, r: dict) -> None:
     print(f"\n{video.name}: gancho {r['gancho']['puntaje']:.0f}/100, promedio {r['promedio']:.0f}/100")
+    if r["contenido"] is not None:
+        print(f"  Contenido: supera a {r['contenido']:.0f} de cada 100 videos de referencia (solo imagen, primeros 5 s)")
+    elif not contenido.disponible():
+        print("  Contenido sin medir: instala el extra con  pip install sismoreel[contenido]")
     grupos: list[list[dict]] = []
     for s in (x for x in r["segundos"] if x["riesgo"]):
         mismo = grupos and grupos[-1][-1]["s"] == s["s"] - 1 and \
@@ -46,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="orden", required=True)
     comun = argparse.ArgumentParser(add_help=False)
     comun.add_argument("--sin-texto", action="store_true", help="no buscar texto en pantalla (más rápido)")
+    comun.add_argument("--sin-contenido", action="store_true", help="no usar CLIP (más rápido)")
     comun.add_argument("--pesos", type=Path, help="JSON con los pesos de cada señal")
 
     a = sub.add_parser("analizar", parents=[comun], help="reporte de un video")

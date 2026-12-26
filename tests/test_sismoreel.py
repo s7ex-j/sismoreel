@@ -76,7 +76,7 @@ def test_sin_pista_de_audio(video, tmp_path):
 
 def test_reporte_completo(video, tmp_path):
     salida = tmp_path / "r.html"
-    assert cli.main(["analizar", str(video), "--sin-texto", "-o", str(salida)]) == 0
+    assert cli.main(["analizar", str(video), "--sin-texto", "--sin-contenido", "-o", str(salida)]) == 0
     pagina = salida.read_text(encoding="utf-8")
     datos = json.loads(re.search(r'type="application/json">(.*?)</script>', pagina, re.S)[1])
     assert datos["videos"][0]["nombre"] == "a <b>.mp4"
@@ -122,3 +122,13 @@ def test_calibrar_retoma_y_confirma_en_dos_mitades(tmp_path, capsys):
     lineas = capsys.readouterr().out.splitlines()
     assert "SE REPITE" in next(x for x in lineas if x.strip().startswith("buena"))
     assert "SE REPITE" not in next(x for x in lineas if x.strip().startswith("ruido"))
+
+
+def test_nota_de_contenido_es_un_puesto():
+    from sismoreel import contenido
+    m = contenido._modelo()
+    d = m["pesos"][:512] + m["pesos"][512:]
+    d = d / np.linalg.norm(d)
+    bueno, malo = (contenido.puesto(np.repeat(s * d[None], 5, axis=0)) for s in (1, -1))
+    assert malo == 0 and bueno == 100
+    assert len(m["referencia"]) == 291 and np.all(np.diff(m["referencia"]) >= 0)
